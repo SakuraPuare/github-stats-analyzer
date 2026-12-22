@@ -119,6 +119,12 @@ class GitHubAPIClient:
             now = datetime.now().timestamp()
             if now < self.rate_limit_reset:
                 wait_time = self.rate_limit_reset - now + 1
+                if wait_time > 60:
+                    logger.error(
+                        f"GitHub API rate limit exceeded; resets in {wait_time:.1f} seconds. "
+                        "Failing fast instead of waiting."
+                    )
+                    return 403, None
                 logger.warning(f"Rate limit exceeded. Waiting {wait_time:.1f} seconds.")
                 await asyncio.sleep(wait_time)
 
@@ -137,6 +143,12 @@ class GitHubAPIClient:
                     reset_time = int(response.headers.get("X-RateLimit-Reset", 0))
                     now = datetime.now().timestamp()
                     wait_time = max(reset_time - now + 1, 1)
+                    if wait_time > 60:
+                        logger.error(
+                            f"GitHub API rate limit exceeded; resets in {wait_time:.1f} seconds. "
+                            "Failing fast instead of waiting."
+                        )
+                        return 403, None
                     logger.warning(f"Rate limit exceeded. Waiting {wait_time:.1f} seconds.")
                     await asyncio.sleep(wait_time)
                     continue
