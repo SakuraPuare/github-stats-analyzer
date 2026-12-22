@@ -96,7 +96,7 @@ jobs:
         
         # 测试 CSV 输出
         python -m github_stats_analyzer.main octocat -o csv --max-repos 2 --max-commits 1 > csv_output.txt 2>/dev/null
-        if grep -q "GitHub Statistics for,octocat" csv_output.txt; then
+        if grep -q "GitHub Statistics for:,octocat" csv_output.txt; then
           echo "✅ CSV output format test passed"
         else
           echo "❌ CSV output format test failed"
