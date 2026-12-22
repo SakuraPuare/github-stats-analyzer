@@ -1,0 +1,15 @@
+GitHub Statistics for:,octocat
+
+Summary Statistics
+Category,Additions,Deletions,Net Change
+Total Changes (All Files),2,2,0
+Code Changes (Code Files Only),1,1,0
+"Filtered Code Changes (excluding CSS, HTML, JSON, MD, Jupyter, SVG, XML, YAML, etc.)",1,1,0
+
+Language Statistics (sorted by bytes)
+Language,Bytes,Percentage,Est. Lines
+
+Detailed Repository Statistics (sorted by code net change)
+Repository,Total +/-,Code +/-,Stars,Created,Languages
+octocat/Spoon-Knife,+1/-1,+0/-0,14380,2011-01-27,"HTML, CSS"
+octocat/Hello-World,+1/-1,+1/-1,4188,2011-01-26,

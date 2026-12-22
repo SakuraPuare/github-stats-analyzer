@@ -1,0 +1,52 @@
+{
+  "username": "octocat",
+  "summary": {
+    "total_repositories": 2,
+    "total_additions": 2,
+    "total_deletions": 2,
+    "total_lines": 4,
+    "code_additions": 1,
+    "code_deletions": 1,
+    "code_net_change": 0,
+    "filtered_additions": 1,
+    "filtered_deletions": 1,
+    "filtered_net_change": 0,
+    "failed_repositories": 0
+  },
+  "languages": {},
+  "repositories": [
+    {
+      "name": "octocat/Spoon-Knife",
+      "full_name": "octocat/Spoon-Knife",
+      "additions": 1,
+      "deletions": 1,
+      "total_lines": 2,
+      "code_additions": 0,
+      "code_deletions": 0,
+      "code_net_change": 0,
+      "commit_count": 1,
+      "is_fork": false,
+      "stars": 14380,
+      "created_at": "2011-01-27T19:30:43+00:00",
+      "languages": {
+        "HTML": 355,
+        "CSS": 256
+      }
+    },
+    {
+      "name": "octocat/Hello-World",
+      "full_name": "octocat/Hello-World",
+      "additions": 1,
+      "deletions": 1,
+      "total_lines": 2,
+      "code_additions": 1,
+      "code_deletions": 1,
+      "code_net_change": 0,
+      "commit_count": 1,
+      "is_fork": false,
+      "stars": 4188,
+      "created_at": "2011-01-26T19:01:12+00:00",
+      "languages": {}
+    }
+  ]
+}
