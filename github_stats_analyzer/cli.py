@@ -44,7 +44,7 @@ def parse_args() -> Tuple[str, bool, Optional[Set[str]], Optional[str], str, str
     parser.add_argument(
         "-v", "--version",
         action="version",
-        version=f"%(prog)s {__version__}"
+        version=f"GitHub Stats Analyzer v{__version__}"
     )
     parser.add_argument(
         "-d", "--debug",

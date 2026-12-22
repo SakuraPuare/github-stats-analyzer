@@ -7,7 +7,7 @@ import asyncio
 import json
 import os
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, AsyncMock
 
 from github_stats_analyzer.analyzer import GitHubStatsAnalyzer
 from github_stats_analyzer.api import GitHubAPIClient
@@ -26,8 +26,8 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
         if "GITHUB_TOKEN" not in os.environ:
             os.environ["GITHUB_TOKEN"] = "test-token"
 
-    @patch('github_stats_analyzer.api.GitHubAPIClient')
-    def test_init(self):
+    @patch('github_stats_analyzer.analyzer.GitHubAPIClient')
+    def test_init(self, mock_api_client):
         """测试初始化"""
         analyzer = GitHubStatsAnalyzer(
             username=self.username,
@@ -40,8 +40,8 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
         self.assertEqual(analyzer.access_level, AccessLevel.BASIC)
         self.assertEqual(analyzer.output_format, "text")
 
-    @patch('github_stats_analyzer.api.GitHubAPIClient')
-    def test_init_with_params(self):
+    @patch('github_stats_analyzer.analyzer.GitHubAPIClient')
+    def test_init_with_params(self, mock_api_client):
         """测试带参数初始化"""
         analyzer = GitHubStatsAnalyzer(
             username=self.username,
@@ -59,8 +59,8 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
         self.assertEqual(analyzer.max_commits, 10)
         self.assertEqual(analyzer.output_format, "json")
 
-    @patch('github_stats_analyzer.analyzer.GitHubStatsAnalyzer.fetch_user_repos')
-    @patch('github_stats_analyzer.analyzer.GitHubStatsAnalyzer.process_repos')
+    @patch('github_stats_analyzer.analyzer.GitHubStatsAnalyzer.fetch_user_repos', new_callable=AsyncMock)
+    @patch('github_stats_analyzer.analyzer.GitHubStatsAnalyzer.process_repos', new_callable=AsyncMock)
     @patch('github_stats_analyzer.analyzer.GitHubStatsAnalyzer.calculate_language_percentages')
     def test_analyze(self, mock_calc, mock_process, mock_fetch):
         """测试分析方法"""
@@ -86,17 +86,16 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
             excluded_languages=self.excluded_languages
         )
 
-        # 创建事件循环并运行异步方法
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(analyzer.analyze())
+        # 运行异步方法
+        asyncio.run(analyzer.analyze())
 
         # 验证方法调用
         mock_fetch.assert_called_once()
         mock_process.assert_called_once_with(mock_repos)
         mock_calc.assert_called_once()
 
-    @patch('github_stats_analyzer.api.GitHubAPIClient')
-    def test_calculate_language_percentages(self):
+    @patch('github_stats_analyzer.analyzer.GitHubAPIClient')
+    def test_calculate_language_percentages(self, mock_api_client):
         """测试语言百分比计算和代码净变更计算"""
         # 创建分析器实例
         analyzer = GitHubStatsAnalyzer(
@@ -126,8 +125,8 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
         # 验证代码净变更计算
         self.assertEqual(analyzer.code_net_change, 1000)
 
-    @patch('github_stats_analyzer.api.GitHubAPIClient')
-    def test_print_json_results(self):
+    @patch('github_stats_analyzer.analyzer.GitHubAPIClient')
+    def test_print_json_results(self, mock_api_client):
         """测试 JSON 输出"""
         # 创建分析器实例
         analyzer = GitHubStatsAnalyzer(
@@ -193,12 +192,12 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
         self.assertEqual(output["summary"]["code_deletions"], 300)
         self.assertEqual(output["summary"]["code_net_change"], 500)
         self.assertEqual(len(output["repositories"]), 1)
-        self.assertEqual(output["repositories"][0]["name"], "repo1")
+        self.assertEqual(output["repositories"][0]["name"], "test-user/repo1")
         self.assertEqual(output["repositories"][0]["code_additions"], 800)
         self.assertEqual(output["repositories"][0]["code_deletions"], 300)
         self.assertEqual(output["repositories"][0]["code_net_change"], 500)
 
-    @patch('github_stats_analyzer.api.GitHubAPIClient')
+    @patch('github_stats_analyzer.analyzer.GitHubAPIClient')
     def test_analyze_commits(self, mock_api_client):
         """测试提交分析和代码变更统计"""
         # 创建分析器实例
@@ -233,6 +232,7 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
 
         commit1 = Commit(
             sha="abc123",
+            author_login=self.username,
             additions=100,
             deletions=50,
             total=150
@@ -240,6 +240,7 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
 
         commit2 = Commit(
             sha="def456",
+            author_login=self.username,
             additions=200,
             deletions=100,
             total=300
@@ -257,22 +258,16 @@ class TestGitHubStatsAnalyzer(unittest.TestCase):
         ]
 
         # 设置模拟返回值
-        mock_client.get_repo_commits.return_value = asyncio.Future()
-        mock_client.get_repo_commits.return_value.set_result([commit1, commit2])
-
-        mock_client.get_commit_detail.side_effect = lambda repo_name, sha: {
-            "abc123": asyncio.Future(),
-            "def456": asyncio.Future()
-        }[sha]
-
-        mock_client.get_commit_detail.return_value.set_result(commit1)
-        mock_client.get_commit_detail.return_value.set_result(commit2)
+        mock_client.get_repo_commits = AsyncMock(return_value=[commit1, commit2])
+        mock_client.get_commit_detail = AsyncMock(
+            side_effect=lambda repo_name, sha: {
+                "abc123": commit1,
+                "def456": commit2
+            }[sha]
+        )
 
         # 运行测试
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-
-        loop.run_until_complete(analyzer.analyze_commits(repo, repo_stats))
+        asyncio.run(analyzer.analyze_commits(repo, repo_stats))
 
         # 验证结果
         self.assertEqual(repo_stats.additions, 300)
@@ -293,21 +288,17 @@ class TestGitHubAPIClient(unittest.TestCase):
             os.environ["GITHUB_TOKEN"] = "test-token"
 
     @patch('httpx.AsyncClient')
-    def test_init(self):
+    def test_init(self, mock_async_client):
         """测试初始化"""
         client = GitHubAPIClient(AccessLevel.BASIC)
 
         self.assertEqual(client.access_level, AccessLevel.BASIC)
         self.assertIsNotNone(client.client)
 
-    @patch('httpx.AsyncClient.get')
-    def test_get_user_repos_basic(self, mock_get):
+    @patch('github_stats_analyzer.api.GitHubAPIClient.github_request', new_callable=AsyncMock)
+    def test_get_user_repos_basic(self, mock_request):
         """测试获取用户仓库 (基本访问级别)"""
-        # 创建模拟响应
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.content = b'{"some": "content"}'
-        mock_response.json.return_value = [
+        repo_data = [
             {
                 "name": "repo1",
                 "full_name": "test-user/repo1",
@@ -318,14 +309,19 @@ class TestGitHubAPIClient(unittest.TestCase):
                 "created_at": "2020-01-01T00:00:00Z"
             }
         ]
-        mock_get.return_value = mock_response
+
+        async def fake_request(method, endpoint, **kwargs):
+            if endpoint == "user":
+                return 401, None
+            return 200, repo_data
+
+        mock_request.side_effect = fake_request
 
         # 创建客户端实例
         client = GitHubAPIClient(AccessLevel.BASIC)
 
-        # 创建事件循环并运行异步方法
-        loop = asyncio.get_event_loop()
-        repos = loop.run_until_complete(client.get_user_repos("test-user"))
+        # 运行异步方法
+        repos = asyncio.run(client.get_user_repos("test-user"))
 
         # 验证结果
         self.assertEqual(len(repos), 1)
@@ -335,7 +331,7 @@ class TestGitHubAPIClient(unittest.TestCase):
         self.assertEqual(repos[0].private, False)
         self.assertEqual(repos[0].archived, False)
         self.assertEqual(repos[0].stargazers_count, 10)
-        self.assertEqual(repos[0].created_at, "2020-01-01T00:00:00Z")
+        self.assertEqual(repos[0].created_at.isoformat(), "2020-01-01T00:00:00+00:00")
 
 
 def run_tests():

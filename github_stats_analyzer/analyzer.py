@@ -151,7 +151,10 @@ class GitHubStatsAnalyzer:
             repos: List of repositories to process
         """
         # Get max_concurrent_repos from environment variable or use default
-        max_concurrent_repos = int(os.getenv("MAX_CONCURRENT_REPOS", MAX_CONCURRENT_REPOS))
+        try:
+            max_concurrent_repos = int(os.getenv("MAX_CONCURRENT_REPOS", str(MAX_CONCURRENT_REPOS)))
+        except (TypeError, ValueError):
+            max_concurrent_repos = MAX_CONCURRENT_REPOS
 
         # Process repositories with progress bar
         with TqdmProgressBar(total=len(repos), desc="Processing repositories") as progress:
@@ -575,7 +578,7 @@ class GitHubStatsAnalyzer:
                 "commit_count": repo.commit_count,
                 "is_fork": repo.is_fork,
                 "stars": repo.stars,
-                "created_at": repo.created_at.isoformat() if repo.created_at else None,
+                "created_at": repo.created_at.isoformat() if hasattr(repo.created_at, "isoformat") else repo.created_at,
                 "languages": repo.languages
             }
             result["repositories"].append(repo_data)

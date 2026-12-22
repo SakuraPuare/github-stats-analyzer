@@ -45,7 +45,7 @@ class TestConfig(unittest.TestCase):
         )
 
         # 验证默认值
-        self.assertEqual(MAX_CONCURRENT_REPOS, 10)
+        self.assertEqual(MAX_CONCURRENT_REPOS, 3)
         self.assertEqual(MAX_RETRIES, 3)
         self.assertEqual(RETRY_DELAY, 1.0)
         self.assertEqual(DEBUG, False)
@@ -111,7 +111,7 @@ class TestConfig(unittest.TestCase):
         )
 
         # 验证使用了默认值（因为环境变量值无效）
-        self.assertEqual(MAX_CONCURRENT_REPOS, 10)  # 默认值
+        self.assertEqual(MAX_CONCURRENT_REPOS, 3)  # 默认值
         self.assertEqual(MAX_RETRIES, 3)  # 默认值
         self.assertEqual(RETRY_DELAY, 1.0)  # 默认值
         self.assertEqual(DEBUG, False)  # 默认值

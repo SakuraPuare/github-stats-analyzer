@@ -32,7 +32,7 @@ def configure_logger(log_level: str = "INFO") -> None:
     # Add console handler with appropriate level and make it compatible with tqdm
     # Use colorize=True to ensure colors are preserved
     logger.add(
-        lambda msg: tqdm.write(msg, end="", file=sys.stdout),
+        lambda msg: tqdm.write(msg, end="", file=sys.stderr),
         level=log_level,
         format="<level>{level}</level> | <green>{time:YYYY-MM-DD HH:mm:ss}</green> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
         colorize=True

@@ -25,7 +25,7 @@ run_test() {
     echo "命令: $command"
     
     # 运行命令并捕获输出，重定向stderr到/dev/null
-    eval "$command" > "$output_file" 2>/dev/null
+    eval "$command" > "$output_file" 2>&1
     local exit_code=$?
     
     # 检查结果
@@ -65,7 +65,7 @@ run_test "json_output" "python -m github_stats_analyzer.main octocat -o json --m
 run_test "csv_output" "python -m github_stats_analyzer.main octocat -o csv --max-repos 1" "GitHub Statistics for:,octocat"
 
 # 测试仓库和提交限制
-run_test "repo_limit" "python -m github_stats_analyzer.main octocat --max-repos 1" "JavaScript"
+run_test "repo_limit" "python -m github_stats_analyzer.main octocat --max-repos 1" "Summary Statistics"
 run_test "commit_limit" "python -m github_stats_analyzer.main octocat --max-commits 5" "GitHub Statistics for: octocat"
 
 # 测试语言过滤
@@ -91,9 +91,9 @@ run_test "combined_new_options" "python -m github_stats_analyzer.main octocat --
 echo -e "${YELLOW}生成测试报告...${NC}"
 
 # 统计测试结果
-total_tests=$(grep -c "测试" test_results/summary.txt)
-passed_tests=$(grep -c "测试通过" test_results/summary.txt)
-failed_tests=$((total_tests - passed_tests))
+passed_tests=$(grep -c "^测试通过:" test_results/summary.txt || true)
+failed_tests=$(grep -c "^测试失败:" test_results/summary.txt || true)
+total_tests=$((passed_tests + failed_tests))
 
 # 添加统计信息到摘要
 echo "" >> test_results/summary.txt

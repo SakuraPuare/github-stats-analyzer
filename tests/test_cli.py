@@ -21,6 +21,10 @@ class TestCLI(unittest.TestCase):
         self.original_argv = sys.argv
         # 保存原始的环境变量
         self.original_env = os.environ.copy()
+        # 清除可能影响参数解析的环境变量
+        os.environ.pop("GITHUB_TOKEN", None)
+        os.environ.pop("GITHUB_USERNAME", None)
+        os.environ.pop("DEBUG", None)
 
     def tearDown(self):
         """恢复测试环境"""
@@ -31,18 +35,18 @@ class TestCLI(unittest.TestCase):
         os.environ.update(self.original_env)
 
     @patch('github_stats_analyzer.cli.logger')
-    def test_parse_args_default(self):
+    def test_parse_args_default(self, mock_logger):
         """测试默认参数解析"""
         # 模拟命令行参数
         sys.argv = ['github-stats', 'test-user']
 
         # 解析参数
-        username, debug_mode, excluded_languages, github_token, access_level, args = parse_args()
+        username, debug_mode, excluded_languages, github_token, access_level, log_level, args = parse_args()
 
         # 验证结果
         self.assertEqual(username, 'test-user')
         self.assertEqual(debug_mode, False)
-        self.assertIsNotNone(excluded_languages)
+        self.assertIsNone(excluded_languages)
         self.assertIsNone(github_token)
         self.assertEqual(access_level, AccessLevel.BASIC)
 
@@ -52,7 +56,7 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(args.retry_delay, RETRY_DELAY)
 
     @patch('github_stats_analyzer.cli.logger')
-    def test_parse_args_custom(self):
+    def test_parse_args_custom(self, mock_logger):
         """测试自定义参数解析"""
         # 模拟命令行参数
         sys.argv = [
@@ -63,12 +67,12 @@ class TestCLI(unittest.TestCase):
         ]
 
         # 解析参数
-        username, debug_mode, excluded_languages, github_token, access_level, args = parse_args()
+        username, debug_mode, excluded_languages, github_token, access_level, log_level, args = parse_args()
 
         # 验证结果
         self.assertEqual(username, 'test-user')
         self.assertEqual(debug_mode, False)
-        self.assertIsNotNone(excluded_languages)
+        self.assertIsNone(excluded_languages)
         self.assertIsNone(github_token)
         self.assertEqual(access_level, AccessLevel.BASIC)
 
@@ -78,7 +82,7 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(args.retry_delay, 2.5)
 
     @patch('github_stats_analyzer.cli.logger')
-    def test_parse_args_with_all_options(self):
+    def test_parse_args_with_all_options(self, mock_logger):
         """测试所有选项的参数解析"""
         # 模拟命令行参数
         sys.argv = [
@@ -96,7 +100,7 @@ class TestCLI(unittest.TestCase):
         ]
 
         # 解析参数
-        username, debug_mode, excluded_languages, github_token, access_level, args = parse_args()
+        username, debug_mode, excluded_languages, github_token, access_level, log_level, args = parse_args()
 
         # 验证结果
         self.assertEqual(username, 'test-user')

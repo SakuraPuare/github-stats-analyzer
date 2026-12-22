@@ -26,11 +26,26 @@ if GITHUB_TOKEN:
 
 # Configuration
 # These values can be overridden by environment variables
-MAX_CONCURRENT_REPOS = int(
-    os.getenv("MAX_CONCURRENT_REPOS", "3"))  # Maximum number of repositories to process concurrently
+def _env_int(name: str, default: int) -> int:
+    """Read an integer environment variable, falling back to the default."""
+    try:
+        return int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_float(name: str, default: float) -> float:
+    """Read a float environment variable, falling back to the default."""
+    try:
+        return float(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+MAX_CONCURRENT_REPOS = _env_int("MAX_CONCURRENT_REPOS", 3)  # Maximum number of repositories to process concurrently
 DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "t", "yes")  # Set to True to enable debug output
-MAX_RETRIES = int(os.getenv("MAX_RETRIES", "3"))  # Maximum number of retries for HTTP requests
-RETRY_DELAY = float(os.getenv("RETRY_DELAY", "1.0"))  # Initial delay between retries (seconds)
+MAX_RETRIES = _env_int("MAX_RETRIES", 3)  # Maximum number of retries for HTTP requests
+RETRY_DELAY = _env_float("RETRY_DELAY", 1.0)  # Initial delay between retries (seconds)
 
 # Rate limits
 RATE_LIMIT_WITH_TOKEN = 5000  # Requests per hour with token

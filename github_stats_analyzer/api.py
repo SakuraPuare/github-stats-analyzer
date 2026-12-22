@@ -105,8 +105,14 @@ class GitHubAPIClient:
         url = endpoint if endpoint.startswith("http") else f"{GITHUB_API_URL}/{endpoint}"
 
         # Get max_retries and retry_delay from environment variables or use defaults
-        max_retries = int(os.getenv("MAX_RETRIES", MAX_RETRIES))
-        retry_delay = float(os.getenv("RETRY_DELAY", RETRY_DELAY))
+        try:
+            max_retries = int(os.getenv("MAX_RETRIES", str(MAX_RETRIES)))
+        except (TypeError, ValueError):
+            max_retries = MAX_RETRIES
+        try:
+            retry_delay = float(os.getenv("RETRY_DELAY", str(RETRY_DELAY)))
+        except (TypeError, ValueError):
+            retry_delay = RETRY_DELAY
 
         # Check rate limit
         if self.rate_limit_remaining <= 1:
