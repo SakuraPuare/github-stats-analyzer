@@ -7,6 +7,8 @@ on:
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -33,7 +35,7 @@ jobs:
         
         # 运行分析器并将输出重定向到文件
         echo '```' > results/RESULT.md
-        github-stats ${{ github.repository_owner }} --access-level full >> results/RESULT.md
+        github-stats ${{ github.repository_owner }} --access-level full --max-repos 20 --max-commits 10 >> results/RESULT.md
         echo '```' >> results/RESULT.md
         
         # 添加时间戳和 Python 版本信息

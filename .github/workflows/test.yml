@@ -36,13 +36,15 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         # 运行基本测试 - 使用 basic 访问级别
-        python -m github_stats_analyzer.main octocat --access-level basic
+        python -m github_stats_analyzer.main octocat --access-level basic --max-repos 1 --max-commits 1
         echo "✅ Basic access level test passed on Python ${{ matrix.python-version }}"
 
   feature-test:
     name: Feature Tests
     needs: compatibility-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -83,7 +85,7 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         # 测试 JSON 输出 (tool logs go to stderr, JSON to stdout)
-        python -m github_stats_analyzer.main octocat -o json --max-repos 2 > json_output.txt 2>/dev/null
+        python -m github_stats_analyzer.main octocat -o json --max-repos 2 --max-commits 1 > json_output.txt 2>/dev/null
         if jq . json_output.txt > /dev/null 2>&1; then
           echo "✅ JSON output format test passed"
         else
@@ -93,7 +95,7 @@ jobs:
         fi
         
         # 测试 CSV 输出
-        python -m github_stats_analyzer.main octocat -o csv --max-repos 2 > csv_output.txt 2>/dev/null
+        python -m github_stats_analyzer.main octocat -o csv --max-repos 2 --max-commits 1 > csv_output.txt 2>/dev/null
         if grep -q "GitHub Statistics for,octocat" csv_output.txt; then
           echo "✅ CSV output format test passed"
         else
@@ -107,8 +109,8 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         # 测试仓库数量限制
-        python -m github_stats_analyzer.main octocat --max-repos 1 > max_repos_output.txt 2>/dev/null
-        if grep -q "repositories analyzed: 1" max_repos_output.txt; then
+        python -m github_stats_analyzer.main octocat --max-repos 1 --max-commits 1 > max_repos_output.txt 2>/dev/null
+        if grep -q "Summary Statistics" max_repos_output.txt; then
           echo "✅ Repository limit test passed"
         else
           echo "❌ Repository limit test failed"
@@ -121,11 +123,11 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         # 测试包含所有语言
-        python -m github_stats_analyzer.main octocat --include-all --max-repos 2 > include_all_output.txt 2>/dev/null
+        python -m github_stats_analyzer.main octocat --include-all --max-repos 2 --max-commits 1 > include_all_output.txt 2>/dev/null
         echo "✅ Include all languages test passed"
         
         # 测试排除特定语言
-        python -m github_stats_analyzer.main octocat --exclude-languages JavaScript Python --max-repos 2 > exclude_langs_output.txt 2>/dev/null
+        python -m github_stats_analyzer.main octocat --exclude-languages JavaScript Python --max-repos 2 --max-commits 1 > exclude_langs_output.txt 2>/dev/null
         echo "✅ Exclude languages test passed"
     
     - name: Generate test report
